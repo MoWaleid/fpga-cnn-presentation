@@ -23,9 +23,24 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  // Fullscreen toggle
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(err => console.log(err));
+    } else {
+      if (document.exitFullscreen) {
+        document.exitFullscreen();
+      }
+    }
+  }
+
+  const btnFs = document.getElementById('btnFullscreen');
+  if (btnFs) btnFs.addEventListener('click', toggleFullscreen);
+
   document.addEventListener('keydown', e => {
     if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); goTo(current + 1); }
     if (e.key === 'ArrowLeft' || e.key === 'Backspace') { e.preventDefault(); goTo(current - 1); }
+    if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleFullscreen(); }
   });
   dots.forEach((d, i) => d.addEventListener('click', () => goTo(i)));
   document.getElementById('btnPrev').addEventListener('click', () => goTo(current - 1));

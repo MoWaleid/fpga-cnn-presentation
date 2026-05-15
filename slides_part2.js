@@ -233,7 +233,7 @@ Deploy on a <strong>Zynq SoC</strong> with shared AXI memory<br>
 <div class="nav-bar">
 ${'<button class="nav-dot" title=""></button>'.repeat(20)}
 </div>
-<div class="nav-arrows"><button id="btnPrev">←</button><button id="btnNext">→</button></div>
+<div class="nav-arrows"><button id="btnFullscreen" title="Toggle Fullscreen (F)">⛶</button><button id="btnPrev">←</button><button id="btnNext">→</button></div>
 <div class="slide-counter" id="slideCounter">1 / 20</div>
 `;
 
