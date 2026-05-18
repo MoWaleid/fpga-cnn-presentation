@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>FPGA-Accelerated CNN Inference</title><link rel="stylesheet" href="styles.css"></head><body>
+<div class="progress-bar" id="progressBar"></div>
+
+<!-- S1: TITLE -->
+<div class="slide active"><div class="glow-orb float" style="width:500px;height:500px;background:var(--cyan);top:-100px;right:-100px"></div><div class="glow-orb float" style="width:400px;height:400px;background:var(--purple);bottom:-80px;left:-80px;animation-delay:2s"></div>
+<div class="slide-inner" style="text-align:center">
+<div class="slide-label">German University in Cairo — Digital Systems Design</div>
+<h1 class="hero-title">FPGA-Accelerated<br>CNN Inference Engine</h1>
+<p class="subtitle" style="margin:0 auto">A custom VHDL neural network accelerator on Artix-7 FPGA with real-time classification via SPI &amp; Ethernet</p>
+<div class="hero-chips" style="justify-content:center"><span class="chip c">🧠 Custom VHDL CNN</span><span class="chip p">⚡ 100 MHz Artix-7</span><span class="chip k">🎯 Bit-Exact Parity</span><span class="chip g">🔋 0.269W Power</span><span class="chip o">🌐 Ethernet + SPI</span></div>
+</div></div>
+
+<!-- S2: TEAM -->
+<div class="slide"><div class="glow-orb float" style="width:450px;height:450px;background:var(--cyan);bottom:-100px;right:-80px;animation-delay:1s"></div><div class="glow-orb float" style="width:350px;height:350px;background:var(--purple);top:-60px;left:-60px;animation-delay:3s"></div>
+<div class="slide-inner" style="text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center">
+<div class="slide-label">Meet the Team</div>
+<div class="team-title">7 Segment Displays</div>
+<div class="seven-seg-layout">
+<div class="seg seg-h seg-a"><div class="gate-chip">Muhammad Walid</div></div>
+<div class="seg seg-v seg-f"><div class="gate-chip">Morkos Shenouda</div></div>
+<div class="seg seg-v seg-b"><div class="gate-chip">Youssef Tarek</div></div>
+<div class="seg seg-h seg-g"><div class="gate-chip">Ziad Saad</div></div>
+<div class="seg seg-v seg-e"><div class="gate-chip">Amr Ahmed</div></div>
+<div class="seg seg-v seg-c"><div class="gate-chip">David Hany</div></div>
+<div class="seg seg-h seg-d"><div class="gate-chip">Ziad Ahmed</div></div>
+</div>
+</div></div>
+
+<!-- S2: WHY THIS MATTERS -->
+<div class="slide"><div class="glow-orb float" style="width:400px;height:400px;background:var(--pink);top:-50px;left:-100px"></div>
+<div class="slide-inner">
+<div class="slide-label">Motivation</div>
+<h2 class="slide-title">Why Edge AI on FPGA?</h2>
+<div class="three-col">
+<div class="content-card" style="text-align:center"><div class="icon-large">🖥️</div><h3>CPU Limitations</h3><p>General-purpose CPUs waste <strong>528,000 clock cycles</strong> on sequential CNN operations. No spatial parallelism.</p></div>
+<div class="content-card" style="text-align:center"><div class="icon-large">🔥</div><h3>GPU Overkill</h3><p>GPUs consume <strong>5-300W</strong> of power. Impractical for battery-powered edge devices and embedded systems.</p></div>
+<div class="content-card" style="text-align:center"><div class="icon-large">⚡</div><h3>FPGA Sweet Spot</h3><p>Custom silicon achieves the same math in <strong>~35,000 cycles at 0.255W</strong>. Massive parallelism, ultra-low power.</p></div>
+</div>
+<div class="content-card" style="margin-top:20px"><h3>💡 The Goal</h3><p>Design, implement, and physically deploy a <strong>complete CNN inference accelerator</strong> from scratch — no vendor IP, no HLS — pure hand-crafted VHDL running real-time image classification on physical hardware.</p></div>
+</div></div>
+
+<!-- S3: WHAT IS A CNN -->
+<div class="slide">
+<div class="slide-inner">
+<div class="slide-label">Background</div>
+<h2 class="slide-title">How a CNN Classifies Images</h2>
+<div class="pipeline">
+<div class="pipe-block" style="border-color:rgba(0,229,255,.3)"><div class="label">Input Image</div><div class="detail">32×32 Grayscale</div></div>
+<div class="pipe-arrow">→</div>
+<div class="pipe-block" style="border-color:rgba(179,136,255,.3)"><div class="label">Convolution</div><div class="detail">Extract features</div></div>
+<div class="pipe-arrow">→</div>
+<div class="pipe-block" style="border-color:rgba(255,64,129,.3)"><div class="label">Pooling</div><div class="detail">Downsample</div></div>
+<div class="pipe-arrow">→</div>
+<div class="pipe-block" style="border-color:rgba(0,230,118,.3)"><div class="label">Flatten</div><div class="detail">→ 1D vector</div></div>
+<div class="pipe-arrow">→</div>
+<div class="pipe-block" style="border-color:rgba(255,171,64,.3)"><div class="label">Dense Layer</div><div class="detail">Classify</div></div>
+<div class="pipe-arrow">→</div>
+<div class="pipe-block"><div class="label">Output</div><div class="detail">Cat/Dog/Human</div></div>
+</div>
+<div class="two-col" style="margin-top:24px">
+<div class="content-card"><h3>🔍 Convolution Layer</h3><p>A small 3×3 kernel <strong>slides across</strong> the image, computing dot products at every position. This extracts spatial features like edges, textures, and shapes. Multiple filters produce multiple <strong>feature maps</strong>.</p></div>
+<div class="content-card"><h3>📊 Dense Layer</h3><p>After feature extraction, the flattened vector is multiplied by a weight matrix. Each output neuron sees <strong>all inputs</strong> — connecting extracted features to final class scores (logits).</p></div>
+</div>
+</div></div>
+
+<!-- S4: OUR CNN MODEL -->
+<div class="slide"><div class="glow-orb float" style="width:400px;height:400px;background:var(--green);bottom:-80px;right:-100px"></div>
+<div class="slide-inner">
+<div class="slide-label">Model Architecture</div>
+<h2 class="slide-title">Our 3-Class CNN Model</h2>
+<div class="pipeline">
+<div class="pipe-block"><div class="label">Input</div><div class="detail">32×32×1</div></div><div class="pipe-arrow">→</div>
+<div class="pipe-block" style="border-color:rgba(0,229,255,.3)"><div class="label">Conv1+ReLU</div><div class="detail">3×3, 16 filters</div></div><div class="pipe-arrow">→</div>
+<div class="pipe-block"><div class="label">MaxPool</div><div class="detail">2×2 → 16×16</div></div><div class="pipe-arrow">→</div>
+<div class="pipe-block" style="border-color:rgba(179,136,255,.3)"><div class="label">Conv2+ReLU</div><div class="detail">3×3, 32 filters</div></div><div class="pipe-arrow">→</div>
+<div class="pipe-block"><div class="label">MaxPool</div><div class="detail">2×2 → 8×8</div></div><div class="pipe-arrow">→</div>
+<div class="pipe-block" style="border-color:rgba(255,64,129,.3)"><div class="label">Conv3+ReLU</div><div class="detail">3×3, 32 filters</div></div><div class="pipe-arrow">→</div>
+<div class="pipe-block"><div class="label">MaxPool</div><div class="detail">2×2 → 4×4</div></div><div class="pipe-arrow">→</div>
+<div class="pipe-block" style="border-color:rgba(0,230,118,.3)"><div class="label">Dense1</div><div class="detail">512→32, ReLU</div></div><div class="pipe-arrow">→</div>
+<div class="pipe-block" style="border-color:rgba(255,171,64,.3)"><div class="label">Dense2</div><div class="detail">32→3 logits</div></div>
+</div>
+<div class="stats-grid" style="margin-top:28px">
+<div class="stat-card"><div class="stat-value c">3</div><div class="stat-label">Classes: Cat, Dog, Human</div></div>
+<div class="stat-card"><div class="stat-value p">5</div><div class="stat-label">Trainable Layers</div></div>
+<div class="stat-card"><div class="stat-value g">Q8.8</div><div class="stat-label">16-bit Fixed-Point</div></div>
+<div class="stat-card"><div class="stat-value o">50</div><div class="stat-label">Training Epochs</div></div>
+</div>
+</div></div>
+
+<!-- S5: SYSTEM OVERVIEW -->
+<div class="slide">
+<div class="slide-inner">
+<div class="slide-label">System Design</div>
+<h2 class="slide-title">Hardware ↔ Software Integration</h2>
+<div class="three-col">
+<div class="content-card" style="text-align:center;border-color:rgba(0,229,255,.2)"><div class="icon-large">🐍</div><h3>Python Training</h3><ul>
+<li>TensorFlow/Keras model</li><li>Grayscale 32×32 input</li><li>Train on Cat/Dog/Human</li><li>Export weights to Q8.8</li><li>Generate .mem ROM files</li></ul></div>
+<div class="content-card" style="text-align:center;border-color:rgba(179,136,255,.2)"><div class="icon-large">🍓</div><h3>Host System</h3><ul>
+<li>Load & preprocess image</li><li>Zero-pad 32×32 → 34×34</li><li>Scale pixels to Q8.8</li><li><strong>Phase 1:</strong> SPI @ 8 MHz (Pi 5)</li><li><strong>Phase 2:</strong> Ethernet UDP (Laptop)</li></ul></div>
+<div class="content-card" style="text-align:center;border-color:rgba(255,64,129,.2)"><div class="icon-large">🔲</div><h3>Artix-7 FPGA</h3><ul>
+<li>SPI Slave / RMII Ethernet</li><li>5-stage CNN pipeline</li><li>BRAM weight ROMs</li><li>DSP48E1 MAC engines</li><li>AXI-Stream interconnect</li></ul></div>
+</div>
+</div></div>
+
+<!-- S6: FULL DATAPATH -->
+<div class="slide"><div class="glow-orb float" style="width:500px;height:500px;background:var(--cyan);bottom:-100px;right:-150px"></div>
+<div class="slide-inner">
+<div class="slide-label">Hardware Architecture</div>
+<h2 class="slide-title">Complete VHDL Datapath</h2>
+<div class="pipeline">
+<div class="pipe-block"><div class="label">Input</div><div class="detail">34×34×1</div></div><div class="pipe-arrow">→</div>
+<div class="pipe-block" style="border-color:rgba(0,229,255,.3)"><div class="label">Conv1</div><div class="detail">1→16ch</div></div><div class="pipe-arrow">→</div>
+<div class="pipe-block"><div class="label">Pool1</div><div class="detail">32→16</div></div><div class="pipe-arrow">→</div>
+<div class="pipe-block"><div class="label">Pad1</div><div class="detail">16→18</div></div><div class="pipe-arrow">→</div>
+<div class="pipe-block" style="border-color:rgba(179,136,255,.3)"><div class="label">Conv2</div><div class="detail">16→32ch</div></div><div class="pipe-arrow">→</div>
+<div class="pipe-block"><div class="label">Pool2</div><div class="detail">16→8</div></div><div class="pipe-arrow">→</div>
+<div class="pipe-block"><div class="label">Pad2</div><div class="detail">8→10</div></div><div class="pipe-arrow">→</div>
+<div class="pipe-block" style="border-color:rgba(255,64,129,.3)"><div class="label">Conv3</div><div class="detail">32→32ch</div></div><div class="pipe-arrow">→</div>
+<div class="pipe-block"><div class="label">Pool3</div><div class="detail">8→4</div></div><div class="pipe-arrow">→</div>
+<div class="pipe-block"><div class="label">Flat</div><div class="detail">512</div></div><div class="pipe-arrow">→</div>
+<div class="pipe-block" style="border-color:rgba(0,230,118,.3)"><div class="label">Dense1</div><div class="detail">512→32</div></div><div class="pipe-arrow">→</div>
+<div class="pipe-block" style="border-color:rgba(255,171,64,.3)"><div class="label">Dense2</div><div class="detail">32→3</div></div><div class="pipe-arrow">→</div>
+<div class="pipe-block"><div class="label">Output</div><div class="detail">3 Logits</div></div>
+</div>
+<div class="stats-grid" style="margin-top:28px">
+<div class="stat-card"><div class="stat-value c">13</div><div class="stat-label">VHDL Modules</div></div>
+<div class="stat-card"><div class="stat-value p">AXI-Stream</div><div class="stat-label">Backpressure Protocol</div></div>
+<div class="stat-card"><div class="stat-value g">46</div><div class="stat-label">DSP48E1 Slices</div></div>
+<div class="stat-card"><div class="stat-value o">15.5</div><div class="stat-label">BRAM Blocks</div></div>
+</div>
+</div></div>
+
+<!-- S7: HOW CONV WORKS (CONCEPT) -->
+<div class="slide">
+<div class="slide-inner">
+<div class="slide-label">Deep Dive — Convolution</div>
+<h2 class="slide-title">The Challenge: Convolution in Hardware</h2>
+<div class="two-col">
+<div class="content-card"><h3>🧮 The Math</h3><p>For each output pixel, the hardware must:</p><ul>
+<li>Extract a <strong>3×3 window</strong> from the input</li>
+<li>Multiply all 9 pixels × 9 weights</li>
+<li>Sum all 9 products (MAC operation)</li>
+<li>Add bias, shift Q8.8, apply ReLU</li>
+<li>Repeat for <strong>every output channel</strong></li>
+<li>Repeat for <strong>every pixel position</strong></li>
+</ul>
+<p style="margin-top:12px;color:var(--cyan)">Conv1 alone: 32×32×16 = <strong>16,384 MAC operations</strong>, each with 9 multiplies!</p></div>
+<div class="content-card"><h3>💡 Our Solution: Line Buffers</h3><p>Instead of storing the entire image, we use <strong>two BRAM line buffers</strong> plus <strong>delay shift registers</strong>:</p><ul>
+<li><strong>Line Buffer 2</strong> stores row N-2 (oldest)</li>
+<li><strong>Line Buffer 1</strong> stores row N-1 (middle)</li>
+<li><strong>Current input</strong> = row N (newest)</li>
+<li>3 delay lines extract 3 columns simultaneously</li>
+</ul>
+<p style="margin-top:12px;color:var(--green)">Result: Only need to buffer <strong>2 rows</strong> instead of the entire image! Pixel arrives → window is instantly available.</p></div>
+</div>
+</div></div>
+
+<!-- S8: INTERACTIVE CONV SIM -->
+<div class="slide" data-sim-init="initConvSim">
+<div class="slide-inner">
+<div class="slide-label">Interactive Simulation</div>
+<h2 class="slide-title">🎮 Line Buffers & Sliding Window</h2>
+<div class="sim-container">
+<div class="sim-controls">
+<button class="sim-btn" id="convSimBtn" onclick="toggleConvSim()">▶ Play</button>
+<button class="sim-btn" onclick="stepConvSim()">⏭ Step</button>
+<button class="sim-btn" onclick="resetConvSim()">↺ Reset</button>
+<span class="sim-speed" id="convInfo">Press Play or Step to stream pixels into the line buffers</span>
+</div>
+<div style="display:flex;gap:32px;flex-wrap:wrap;align-items:start">
+<div><h3 style="color:var(--cyan);font-size:13px;margin-bottom:8px">Input Image (streaming in)</h3>
+<div class="grid-vis" id="convGrid"></div>
+<div style="margin-top:8px;font-size:10px;display:flex;gap:12px;flex-wrap:wrap">
+<span><span style="color:var(--green)">■</span> Current pixel</span>
+<span><span style="color:var(--pink)">■</span> 3×3 window</span>
+<span><span style="color:var(--cyan)">■</span> Already fed</span>
+</div></div>
+<div><h3 style="color:var(--orange);font-size:13px;margin-bottom:8px">Line Buffer 2 (Row N-2)</h3>
+<div class="grid-vis" id="lineBuf2"></div>
+<h3 style="color:var(--purple);font-size:13px;margin:12px 0 8px">Line Buffer 1 (Row N-1)</h3>
+<div class="grid-vis" id="lineBuf1"></div></div>
+<div><h3 style="color:var(--pink);font-size:13px;margin-bottom:8px">3×3 Window → MAC</h3>
+<div class="grid-vis" id="windowVis"></div>
+<p style="font-size:11px;color:var(--txt2);margin-top:8px;max-width:150px">This 3×3 patch is multiplied with the kernel weights and accumulated</p></div>
+</div></div>
+</div></div>
+
+<!-- S9: INTERACTIVE MAC PIPELINE -->
+<div class="slide" data-sim-init="initMacSim">
+<div class="slide-inner">
+<div class="slide-label">Interactive Simulation</div>
+<h2 class="slide-title">🎮 5-Stage MAC Pipeline</h2>
+<p class="subtitle">Each output channel flows through a 5-stage pipeline. Multiple channels are in-flight simultaneously!</p>
+<div class="sim-container">
+<div class="sim-controls">
+<button class="sim-btn" id="macSimBtn" onclick="toggleMacSim()">▶ Play</button>
+<button class="sim-btn" onclick="stepMacSim()">⏭ Step</button>
+<span class="sim-speed" id="macInfo">Press Play or Step to advance the pipeline clock</span>
+</div>
+<div class="pipe-stages" id="macPipeline">
+<div class="pipe-stage"><div class="stg-label">Stage 0</div><div style="font-size:10px;color:var(--txt2);margin-bottom:6px">Issue Address</div><div class="stg-val">—</div></div>
+<div class="pipe-stage"><div class="stg-label">Stage 1</div><div style="font-size:10px;color:var(--txt2);margin-bottom:6px">9× Multiply</div><div class="stg-val">—</div></div>
+<div class="pipe-stage"><div class="stg-label">Stage 2</div><div style="font-size:10px;color:var(--txt2);margin-bottom:6px">Adder Tree P1</div><div class="stg-val">—</div></div>
+<div class="pipe-stage"><div class="stg-label">Stage 3</div><div style="font-size:10px;color:var(--txt2);margin-bottom:6px">Adder Tree P2</div><div class="stg-val">—</div></div>
+<div class="pipe-stage"><div class="stg-label">Stage 4</div><div style="font-size:10px;color:var(--txt2);margin-bottom:6px">Accumulate</div><div class="stg-val">—</div></div>
+</div>
+<div class="content-card" style="margin-top:16px"><h3>How It Works</h3>
+<p><strong>Stage 0:</strong> ROM address issued for weights of output channel N<br>
+<strong>Stage 1:</strong> 9 parallel multipliers: pixel[i] × weight[i] (uses DSP48E1 slices)<br>
+<strong>Stage 2:</strong> Binary adder tree: sum_A = Σ(prods 0-3), sum_B = Σ(prods 4-7), sum_C = prod[8]<br>
+<strong>Stage 3:</strong> Final sum: mac_result = sum_A + sum_B + sum_C<br>
+<strong>Stage 4:</strong> Accumulate across input channels, add bias shifted left by 8 bits</p>
+</div></div>
+</div></div>
+
+<!-- S10: INTERACTIVE POOLING -->
+<div class="slide" data-sim-init="initPoolSim">
+<div class="slide-inner">
+<div class="slide-label">Interactive Simulation</div>
+<h2 class="slide-title">🎮 2×2 Max Pooling</h2>
+<div class="sim-container">
+<div class="sim-controls">
+<button class="sim-btn" onclick="stepPoolSim()">⏭ Step Through Blocks</button>
+<span class="sim-speed" id="poolInfo">Click Step to advance through 2×2 pooling blocks</span>
+</div>
+<div style="display:flex;gap:40px;flex-wrap:wrap;align-items:start">
+<div><h3 style="color:var(--pink);font-size:13px;margin-bottom:8px">Input 8×8 Feature Map</h3>
+<div class="grid-vis" id="poolGrid"></div>
+<div style="margin-top:8px;font-size:10px;display:flex;gap:12px">
+<span><span style="color:var(--green)">■</span> Maximum value</span>
+<span><span style="color:var(--pink)">■</span> Current 2×2 block</span>
+</div></div>
+<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:40px">
+<div style="font-size:36px;color:var(--cyan)">→</div>
+<div style="font-size:11px;color:var(--txt2)">keep max</div>
+</div>
+<div><h3 style="color:var(--cyan);font-size:13px;margin-bottom:8px">Output 4×4 (Pooled)</h3>
+<div class="grid-vis" id="poolOut"></div></div>
+</div></div>
+<div class="content-card" style="margin-top:16px"><h3>Pipelined Pooling with Line Buffer</h3>
+<p>The pool_layer uses a <strong>single line buffer</strong> to store the previous row. It compares the current 2×2 block across two rows and two columns, keeping track of <strong>column-wise maximums</strong> between even/odd columns, then outputs the final max on odd-row, odd-column positions. The pipeline includes <strong>backpressure support</strong> — if downstream isn't ready, the pooler stalls gracefully.</p></div>
+</div></div>
+
+<!-- SLIDES 11-20 loaded from part2 -->
+<div id="slides-part2"></div>
+
+<script src="slides_part2.js"></script>
+<script src="slides_part3.js"></script>
+<script src="app.js"></script>
+</body></html>
