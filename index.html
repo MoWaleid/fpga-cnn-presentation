@@ -8,8 +8,24 @@
 <div class="slide-inner" style="text-align:center">
 <div class="slide-label">German University in Cairo — Digital Systems Design</div>
 <h1 class="hero-title">FPGA-Accelerated<br>CNN Inference Engine</h1>
-<p class="subtitle" style="margin:0 auto">A custom VHDL neural network accelerator deployed on Artix-7 FPGA with real-time image classification via SPI-connected Raspberry Pi 5</p>
-<div class="hero-chips" style="justify-content:center"><span class="chip c">🧠 Custom VHDL CNN</span><span class="chip p">⚡ 100 MHz Artix-7</span><span class="chip k">🎯 100% Bit-Exact</span><span class="chip g">🔋 0.255W Power</span></div>
+<p class="subtitle" style="margin:0 auto">A custom VHDL neural network accelerator on Artix-7 FPGA with real-time classification via SPI &amp; Ethernet</p>
+<div class="hero-chips" style="justify-content:center"><span class="chip c">🧠 Custom VHDL CNN</span><span class="chip p">⚡ 100 MHz Artix-7</span><span class="chip k">🎯 Bit-Exact Parity</span><span class="chip g">🔋 0.269W Power</span><span class="chip o">🌐 Ethernet + SPI</span></div>
+</div></div>
+
+<!-- S2: TEAM -->
+<div class="slide"><div class="glow-orb float" style="width:450px;height:450px;background:var(--cyan);bottom:-100px;right:-80px;animation-delay:1s"></div><div class="glow-orb float" style="width:350px;height:350px;background:var(--purple);top:-60px;left:-60px;animation-delay:3s"></div>
+<div class="slide-inner" style="text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center">
+<div class="slide-label">Meet the Team</div>
+<div class="team-title">7 Segment Displays</div>
+<div class="seven-seg-layout">
+<div class="seg seg-h seg-a"><div class="gate-chip">Muhammad Walid</div></div>
+<div class="seg seg-v seg-f"><div class="gate-chip">Morkos Shenouda</div></div>
+<div class="seg seg-v seg-b"><div class="gate-chip">Youssef Tarek</div></div>
+<div class="seg seg-h seg-g"><div class="gate-chip">Ziad Saad</div></div>
+<div class="seg seg-v seg-e"><div class="gate-chip">Amr Ahmed</div></div>
+<div class="seg seg-v seg-c"><div class="gate-chip">David Hany</div></div>
+<div class="seg seg-h seg-d"><div class="gate-chip">Ziad Ahmed</div></div>
+</div>
 </div></div>
 
 <!-- S2: WHY THIS MATTERS -->
@@ -69,7 +85,7 @@
 <div class="stat-card"><div class="stat-value c">3</div><div class="stat-label">Classes: Cat, Dog, Human</div></div>
 <div class="stat-card"><div class="stat-value p">5</div><div class="stat-label">Trainable Layers</div></div>
 <div class="stat-card"><div class="stat-value g">Q8.8</div><div class="stat-label">16-bit Fixed-Point</div></div>
-<div class="stat-card"><div class="stat-value o">30</div><div class="stat-label">Training Epochs</div></div>
+<div class="stat-card"><div class="stat-value o">50</div><div class="stat-label">Training Epochs</div></div>
 </div>
 </div></div>
 
@@ -81,10 +97,10 @@
 <div class="three-col">
 <div class="content-card" style="text-align:center;border-color:rgba(0,229,255,.2)"><div class="icon-large">🐍</div><h3>Python Training</h3><ul>
 <li>TensorFlow/Keras model</li><li>Grayscale 32×32 input</li><li>Train on Cat/Dog/Human</li><li>Export weights to Q8.8</li><li>Generate .mem ROM files</li></ul></div>
-<div class="content-card" style="text-align:center;border-color:rgba(179,136,255,.2)"><div class="icon-large">🍓</div><h3>Raspberry Pi 5</h3><ul>
-<li>Load & preprocess image</li><li>Zero-pad 32×32 → 34×34</li><li>Scale pixels to Q8.8</li><li>SPI Master @ 8 MHz</li><li>Read results via interrupt</li></ul></div>
+<div class="content-card" style="text-align:center;border-color:rgba(179,136,255,.2)"><div class="icon-large">🍓</div><h3>Host System</h3><ul>
+<li>Load & preprocess image</li><li>Zero-pad 32×32 → 34×34</li><li>Scale pixels to Q8.8</li><li><strong>Phase 1:</strong> SPI @ 8 MHz (Pi 5)</li><li><strong>Phase 2:</strong> Ethernet UDP (Laptop)</li></ul></div>
 <div class="content-card" style="text-align:center;border-color:rgba(255,64,129,.2)"><div class="icon-large">🔲</div><h3>Artix-7 FPGA</h3><ul>
-<li>SPI Slave receiver</li><li>5-stage CNN pipeline</li><li>BRAM weight ROMs</li><li>DSP48E1 MAC engines</li><li>Hardware interrupt out</li></ul></div>
+<li>SPI Slave / RMII Ethernet</li><li>5-stage CNN pipeline</li><li>BRAM weight ROMs</li><li>DSP48E1 MAC engines</li><li>AXI-Stream interconnect</li></ul></div>
 </div>
 </div></div>
 
@@ -94,8 +110,7 @@
 <div class="slide-label">Hardware Architecture</div>
 <h2 class="slide-title">Complete VHDL Datapath</h2>
 <div class="pipeline">
-<div class="pipe-block"><div class="label">SPI RX</div><div class="detail">8 MHz</div></div><div class="pipe-arrow">→</div>
-<div class="pipe-block"><div class="label">RX FIFO</div><div class="detail">2K×16b</div></div><div class="pipe-arrow">→</div>
+<div class="pipe-block"><div class="label">Input</div><div class="detail">34×34×1</div></div><div class="pipe-arrow">→</div>
 <div class="pipe-block" style="border-color:rgba(0,229,255,.3)"><div class="label">Conv1</div><div class="detail">1→16ch</div></div><div class="pipe-arrow">→</div>
 <div class="pipe-block"><div class="label">Pool1</div><div class="detail">32→16</div></div><div class="pipe-arrow">→</div>
 <div class="pipe-block"><div class="label">Pad1</div><div class="detail">16→18</div></div><div class="pipe-arrow">→</div>
@@ -107,7 +122,7 @@
 <div class="pipe-block"><div class="label">Flat</div><div class="detail">512</div></div><div class="pipe-arrow">→</div>
 <div class="pipe-block" style="border-color:rgba(0,230,118,.3)"><div class="label">Dense1</div><div class="detail">512→32</div></div><div class="pipe-arrow">→</div>
 <div class="pipe-block" style="border-color:rgba(255,171,64,.3)"><div class="label">Dense2</div><div class="detail">32→3</div></div><div class="pipe-arrow">→</div>
-<div class="pipe-block"><div class="label">TX FIFO</div><div class="detail">→ SPI</div></div>
+<div class="pipe-block"><div class="label">Output</div><div class="detail">3 Logits</div></div>
 </div>
 <div class="stats-grid" style="margin-top:28px">
 <div class="stat-card"><div class="stat-value c">13</div><div class="stat-label">VHDL Modules</div></div>
@@ -232,5 +247,6 @@
 <div id="slides-part2"></div>
 
 <script src="slides_part2.js"></script>
+<script src="slides_part3.js"></script>
 <script src="app.js"></script>
 </body></html>

@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FPGA RTL Streaming Datapath</title>
+    <style>
+        :root {
+            --bg-color: #0d1117;
+            --panel-bg: #161b22;
+            --border-color: #30363d;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --accent-green: #10b981;
+            --accent-blue: #3b82f6;
+            --accent-purple: #8b5cf6;
+            --accent-red: #f43f5e;
+            --accent-yellow: #eab308;
+            --cell-bg: #21262d;
+        }
+
+        body {
+            margin: 0;
+            padding: 15px 25px;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            box-sizing: border-box;
+            overflow: hidden;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+            flex-shrink: 0;
+        }
+
+        h1 { margin: 0; color: var(--accent-green); font-size: 24px; }
+        .subtitle { color: var(--text-muted); font-size: 13px; margin-top: 4px; font-family: monospace; }
+
+        .controls { display: flex; gap: 10px; align-items: center; }
+        .clock-display {
+            font-family: monospace; font-size: 20px; font-weight: bold; color: var(--accent-blue);
+            background: var(--cell-bg); padding: 6px 15px; border-radius: 6px; border: 1px solid var(--accent-blue);
+        }
+
+        button {
+            background-color: var(--accent-green); color: #000; border: none; padding: 10px 18px;
+            border-radius: 6px; font-weight: bold; cursor: pointer; transition: 0.2s; font-size: 13px;
+        }
+        button:hover { opacity: 0.8; }
+        button:disabled { background-color: var(--border-color); color: var(--text-muted); cursor: not-allowed; }
+        .btn-stop { background-color: var(--accent-red); color: white; }
+        .btn-back { background-color: var(--accent-yellow); color: #000; }
+
+        /* Three Column Layout */
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1.8fr 1fr;
+            gap: 15px;
+            flex-grow: 1;
+            min-height: 0; /* Prevents flex children from overflowing */
+        }
+
+        .panel {
+            background-color: var(--panel-bg); border: 1px solid var(--border-color);
+            border-radius: 8px; padding: 15px; display: flex; flex-direction: column;
+            overflow-y: auto;
+        }
+
+        .panel-header {
+            text-align: center; color: var(--text-muted); text-transform: uppercase; font-weight: bold;
+            font-size: 13px; letter-spacing: 1px; border-bottom: 1px solid var(--border-color);
+            padding-bottom: 8px; margin-bottom: 15px; flex-shrink: 0;
+        }
+
+        /* Cells & Grids */
+        .grid-6x6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-bottom: 15px; flex-shrink: 0;}
+        .grid-4x4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 15px; flex-shrink: 0;}
+        .grid-3x3 { display: grid; grid-template-columns: repeat(3, 40px); gap: 4px; background: #010409; padding: 8px; border-radius: 8px; border: 2px dashed var(--accent-green); z-index: 10;}
+        
+        .line-buffer { display: flex; gap: 4px; background: #010409; padding: 8px; border-radius: 8px; border: 1px solid var(--accent-purple); z-index: 10; justify-content: center;}
+
+        .cell {
+            background-color: var(--cell-bg); border: 1px solid var(--border-color); border-radius: 4px;
+            display: flex; justify-content: center; align-items: center; font-family: monospace;
+            font-size: 13px; color: var(--text-muted); transition: all 0.2s ease; aspect-ratio: 1;
+        }
+
+        .lb-cell { width: 35px; height: 30px; color: var(--accent-purple); font-weight: bold; }
+        .win-cell { height: 40px; font-size: 16px; font-weight: bold; background-color: #1a202c; border-color: var(--accent-green); color: #fff;}
+
+        /* Visual States */
+        .cell.reading { background-color: var(--accent-blue); color: #fff; border-color: #fff; transform: scale(1.1); box-shadow: 0 0 10px var(--accent-blue); z-index: 5;}
+        .cell.written { background-color: var(--accent-green); color: #000; border-color: #fff; transform: scale(1.1); box-shadow: 0 0 10px var(--accent-green); z-index: 5;}
+        .cell.has-data { color: #fff; border-color: #58a6ff; }
+
+        /* Hardware Routing Visuals */
+        .routing-container { display: flex; flex-direction: column; align-items: center; position: relative; flex-grow: 1;}
+        .wire-vertical { width: 4px; height: 15px; background-color: var(--border-color); }
+        .wire-horizontal { height: 4px; width: 40px; background-color: var(--border-color); margin: 0 10px;}
+        .wire-active { background-color: var(--accent-blue); box-shadow: 0 0 8px var(--accent-blue); }
+
+        .routing-row { display: flex; align-items: center; justify-content: center; width: 100%; margin: 8px 0;}
+
+        /* MAC Engine */
+        .mac-engine {
+            margin-top: 10px; padding: 12px 30px; background-color: var(--cell-bg);
+            border: 2px solid var(--border-color); border-radius: 8px; text-align: center;
+            font-weight: bold; color: var(--text-muted); transition: 0.2s; width: 60%;
+        }
+        .mac-engine.active {
+            background-color: var(--accent-green); color: #000; border-color: #fff;
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.6); transform: translateY(-2px);
+        }
+
+        /* Status Panels */
+        .valid-indicator {
+            padding: 12px; border-radius: 6px; text-align: center; font-weight: bold; font-size: 16px;
+            background-color: var(--cell-bg); border: 2px solid var(--border-color); color: var(--text-muted); transition: 0.3s;
+            margin-bottom: 15px; flex-shrink: 0;
+        }
+        .valid-indicator.high {
+            background-color: rgba(16, 185, 129, 0.1); border-color: var(--accent-green); color: var(--accent-green); box-shadow: inset 0 0 15px rgba(16, 185, 129, 0.2);
+        }
+
+        .narrative-box {
+            margin-top: auto; background-color: #010409; border-left: 4px solid var(--accent-blue);
+            padding: 12px; font-size: 13.5px; line-height: 1.5; color: #fff; border-radius: 0 8px 8px 0; flex-shrink: 0;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div>
+            <h1>RTL Datapath: Streaming 3x3 Convolution</h1>
+            <div class="subtitle">Bypassing the von Neumann bottleneck with Line Buffers and Shift Registers</div>
+        </div>
+        <div class="controls">
+            <div class="clock-display">CLK: <span id="clk-val">0</span></div>
+            <button id="btn-back" class="btn-back" onclick="stepBack()" disabled>Step Back (-1)</button>
+            <button id="btn-step" onclick="stepClock()">Step Clock (+1)</button>
+            <button id="btn-auto" onclick="toggleAuto()">Auto Run</button>
+            <button onclick="resetSim()" style="background-color: transparent; border: 1px solid var(--border-color); color: #fff;">Reset</button>
+        </div>
+    </header>
+
+    <div class="dashboard">
+        <div class="panel">
+            <div class="panel-header">1. SPI Receive Stream</div>
+            <div class="grid-6x6" id="input-grid"></div>
+            <div style="color: var(--text-muted); font-size: 12px; margin-top: auto;">
+                <strong style="color: var(--accent-blue);">Rule:</strong> Pixels stream in 1 byte per clock cycle. The FPGA does not wait for a full frame buffer.
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-header">2. Hardware Routing (FPGA Fabric)</div>
+            <div class="routing-container">
+                
+                <div style="font-size: 11px; color: var(--accent-purple); font-weight: bold; margin-bottom: 2px;">Line Buffer 2 (BRAM) - Delay: 6 cycles</div>
+                <div class="line-buffer" id="lb2"></div>
+                
+                <div class="wire-vertical" id="wire-lb2-win"></div>
+                
+                <div style="font-size: 11px; color: var(--accent-purple); font-weight: bold; margin-bottom: 2px;">Line Buffer 1 (BRAM) - Delay: 6 cycles</div>
+                <div class="line-buffer" id="lb1"></div>
+
+                <div class="wire-vertical" id="wire-lb1-win"></div>
+
+                <div class="routing-row">
+                    <div style="display:flex; flex-direction: column; align-items: flex-end;">
+                        <div style="color: var(--accent-blue); font-size: 11px; font-weight: bold; margin-bottom: 4px;">Raw Input Stream</div>
+                        <div class="wire-horizontal" id="wire-in" style="width: 60px;"></div>
+                    </div>
+                    
+                    <div class="grid-3x3" id="window-grid">
+                        <div class="cell win-cell" id="w00"></div><div class="cell win-cell" id="w01"></div><div class="cell win-cell" id="w02"></div>
+                        <div class="cell win-cell" id="w10"></div><div class="cell win-cell" id="w11"></div><div class="cell win-cell" id="w12"></div>
+                        <div class="cell win-cell" id="w20"></div><div class="cell win-cell" id="w21"></div><div class="cell win-cell" id="w22"></div>
+                    </div>
+                </div>
+
+                <div class="wire-vertical" style="height: 10px;"></div>
+
+                <div class="mac-engine" id="mac">
+                    DSP48E1 MAC ARRAY<br>
+                    <span style="font-size: 11px; font-weight: normal; color: #8b949e;">Executes 9 Multiplications Concurrently</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-header">3. Output Feature Map</div>
+            <div class="valid-indicator" id="valid-flag">VALID_OUT: LOW</div>
+            <div class="grid-4x4" id="output-grid"></div>
+            
+            <div class="narrative-box" id="narrative-text">
+                System Idle. Press "Step Clock" to begin streaming data into the hardware.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const IMG_W = 6;
+        const TOTAL_PIXELS = 36;
+        let clk = 0;
+        let autoInterval = null;
+        
+        // RTL Registers
+        let lb1 = Array(IMG_W).fill(0);
+        let lb2 = Array(IMG_W).fill(0);
+        let win = [[0,0,0], [0,0,0], [0,0,0]];
+
+        // History Stack for Step Back functionality
+        let historyStack = [];
+
+        function init() {
+            const inGrid = document.getElementById('input-grid');
+            const outGrid = document.getElementById('output-grid');
+            inGrid.innerHTML = ''; outGrid.innerHTML = '';
+            
+            for(let i=1; i<=TOTAL_PIXELS; i++) {
+                inGrid.innerHTML += `<div class="cell" id="in-${i}">${i}</div>`;
+            }
+            for(let i=1; i<=16; i++) {
+                outGrid.innerHTML += `<div class="cell" id="out-${i}">-</div>`;
+            }
+            updateDOM();
+        }
+
+        function updateDOM() {
+            document.getElementById('clk-val').innerText = clk;
+            document.getElementById('btn-back').disabled = (historyStack.length === 0);
+            
+            // Render LBs (Data enters at index 0, leaves at index 5. Visually flowing Left -> Right)
+            const lb1Div = document.getElementById('lb1');
+            const lb2Div = document.getElementById('lb2');
+            lb1Div.innerHTML = ''; lb2Div.innerHTML = '';
+            
+            for(let i=0; i<IMG_W; i++) {
+                lb1Div.innerHTML += `<div class="cell lb-cell ${lb1[i] ? 'has-data' : ''}">${lb1[i] || '-'}</div>`;
+                lb2Div.innerHTML += `<div class="cell lb-cell ${lb2[i] ? 'has-data' : ''}">${lb2[i] || '-'}</div>`;
+            }
+
+            // Render Window
+            for(let r=0; r<3; r++) {
+                for(let c=0; c<3; c++) {
+                    let cell = document.getElementById(`w${r}${c}`);
+                    cell.innerText = win[r][c] || '-';
+                    if(win[r][c]) cell.classList.add('has-data');
+                    else cell.classList.remove('has-data');
+                }
+            }
+        }
+
+        function updateNarrative(r, c, valid) {
+            const nar = document.getElementById('narrative-text');
+            if (clk === 0) nar.innerText = "System Idle.";
+            else if (clk < IMG_W + 1) nar.innerText = `Data streaming in. Fulfilling the first delay requirement by filling Line Buffer 1. Window is incomplete.`;
+            else if (clk < (IMG_W * 2) + 1) nar.innerText = `Line Buffer 1 is full. Data is now cascading into Line Buffer 2 and populating the middle row of the 3x3 window.`;
+            else if (valid) nar.innerText = `SUCCESS! Spatial 3x3 window formed. VALID_OUT driven HIGH. DSP array computes the entire convolution dot-product in 1 clock cycle.`;
+            else if (!valid && clk > 14) nar.innerText = `Edge Wrap Detected. The 3x3 window contains data from opposite edges of the image. VALID_OUT is driven LOW to prevent corrupt math.`;
+        }
+
+        function triggerWires() {
+            const wires = ['wire-in', 'wire-lb1-win', 'wire-lb2-win'];
+            wires.forEach(w => document.getElementById(w).classList.add('wire-active'));
+            setTimeout(() => {
+                wires.forEach(w => document.getElementById(w).classList.remove('wire-active'));
+            }, 300);
+        }
+
+        function saveState() {
+            historyStack.push({
+                clk: clk,
+                lb1: [...lb1],
+                lb2: [...lb2],
+                win: win.map(row => [...row]),
+                outMap: Array.from({length: 16}, (_, i) => {
+                    const el = document.getElementById(`out-${i+1}`);
+                    return { text: el.innerText, written: el.classList.contains('written') };
+                })
+            });
+        }
+
+        function stepClock() {
+            if(clk >= TOTAL_PIXELS) { toggleAuto(true); return; }
+
+            // Save state before modifying it for the Step Back feature
+            saveState();
+
+            // Clear previous highlights
+            document.querySelectorAll('.reading, .written').forEach(el => {
+                el.classList.remove('reading'); el.classList.remove('written');
+            });
+            document.getElementById('mac').classList.remove('active');
+            
+            clk++;
+            let pixel = clk; 
+            
+            // 1. Highlight Input
+            let inCell = document.getElementById('in-' + pixel);
+            inCell.classList.add('reading', 'has-data');
+            triggerWires();
+
+            // 2. Hardware Datapath Routing
+            let lb2_out = lb2.pop();
+            let lb1_out = lb1.pop();
+
+            for(let r=0; r<3; r++) {
+                win[r][0] = win[r][1];
+                win[r][1] = win[r][2];
+            }
+
+            win[0][2] = lb2_out;
+            win[1][2] = lb1_out;
+            win[2][2] = pixel;
+
+            lb2.unshift(lb1_out);
+            lb1.unshift(pixel);
+
+            // 3. Control Logic: Calculate Valid Out
+            let r = Math.floor((clk - 1) / IMG_W);
+            let c = (clk - 1) % IMG_W;
+            let isValid = (r >= 2) && (c >= 2);
+            
+            let validFlag = document.getElementById('valid-flag');
+
+            if(isValid) {
+                validFlag.innerText = "VALID_OUT: HIGH";
+                validFlag.classList.add('high');
+                document.getElementById('mac').classList.add('active');
+
+                let out_idx = ((r - 2) * 4) + (c - 2) + 1;
+                let outCell = document.getElementById('out-' + out_idx);
+                outCell.innerText = "MAC";
+                outCell.classList.add('written', 'has-data');
+            } else {
+                validFlag.innerText = "VALID_OUT: LOW";
+                validFlag.classList.remove('high');
+            }
+
+            updateDOM();
+            updateNarrative(r, c, isValid);
+        }
+
+        function stepBack() {
+            if (historyStack.length === 0) return;
+            if (autoInterval) toggleAuto(true);
+
+            // Pop the last saved state
+            const prevState = historyStack.pop();
+            
+            clk = prevState.clk;
+            lb1 = [...prevState.lb1];
+            lb2 = [...prevState.lb2];
+            win = prevState.win.map(row => [...row]);
+
+            // Restore output grid
+            prevState.outMap.forEach((data, i) => {
+                const el = document.getElementById(`out-${i+1}`);
+                el.innerText = data.text;
+                if (data.written) el.classList.add('written', 'has-data');
+                else el.classList.remove('written', 'has-data');
+            });
+
+            // Clear visual highlights
+            document.querySelectorAll('.reading, .written').forEach(el => {
+                el.classList.remove('reading'); el.classList.remove('written');
+            });
+            document.getElementById('mac').classList.remove('active');
+
+            // Recalculate Valid Logic for the restored state
+            let r = Math.floor((clk - 1) / IMG_W);
+            let c = (clk - 1) % IMG_W;
+            let isValid = clk > 0 && (r >= 2) && (c >= 2);
+
+            let validFlag = document.getElementById('valid-flag');
+            if(isValid) {
+                validFlag.innerText = "VALID_OUT: HIGH";
+                validFlag.classList.add('high');
+                document.getElementById('mac').classList.add('active'); // keep it lit if valid
+                
+                // Re-highlight the input that was being read
+                let inCell = document.getElementById('in-' + clk);
+                if (inCell) inCell.classList.add('reading', 'has-data');
+            } else {
+                validFlag.innerText = "VALID_OUT: LOW";
+                validFlag.classList.remove('high');
+                
+                // Keep input highlighted if clk > 0
+                if (clk > 0) {
+                    let inCell = document.getElementById('in-' + clk);
+                    if (inCell) inCell.classList.add('reading', 'has-data');
+                }
+            }
+
+            updateDOM();
+            updateNarrative(r, c, isValid);
+        }
+
+        function toggleAuto(forceStop = false) {
+            const btn = document.getElementById('btn-auto');
+            const step = document.getElementById('btn-step');
+            
+            if(autoInterval || forceStop) {
+                clearInterval(autoInterval); autoInterval = null;
+                btn.innerText = "Auto Run"; btn.classList.remove('btn-stop'); step.disabled = false;
+            } else {
+                if(clk >= TOTAL_PIXELS) resetSim();
+                autoInterval = setInterval(stepClock, 800); 
+                btn.innerText = "Stop Auto"; btn.classList.add('btn-stop'); step.disabled = true;
+            }
+        }
+
+        function resetSim() {
+            if(autoInterval) toggleAuto(true);
+            clk = 0;
+            lb1.fill(0); lb2.fill(0); win = [[0,0,0],[0,0,0],[0,0,0]];
+            historyStack = [];
+            document.getElementById('valid-flag').classList.remove('high');
+            document.getElementById('valid-flag').innerText = "VALID_OUT: LOW";
+            document.getElementById('mac').classList.remove('active');
+            updateNarrative(0, 0, false);
+            init();
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>

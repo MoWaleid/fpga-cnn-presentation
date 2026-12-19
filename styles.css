@@ -101,4 +101,29 @@ canvas.sim-canvas{border-radius:8px;display:block;width:100%;background:rgba(0,0
 .pipe-stage .stg-val{font-size:11px;color:var(--txt2);font-family:'JetBrains Mono',monospace}
 .pipe-stage .stg-val.has-data{color:var(--green)}
 
-@media(max-width:900px){.slide{padding:30px 20px}.two-col,.three-col{grid-template-columns:1fr}.bar-label{width:100px;font-size:11px}.pipe-block{min-width:60px;padding:8px}}
+/* ── 7-Segment Display Team Layout ── */
+.team-title{font-size:clamp(28px,4vw,42px);font-weight:900;color:var(--cyan);letter-spacing:4px;text-transform:uppercase;margin-top:20px;text-shadow:0 0 30px rgba(0,229,255,.5)}
+.seven-seg-layout{display:grid;grid-template-columns:1fr 100px 1fr;grid-template-rows:repeat(5,auto);gap:10px;max-width:700px;margin:24px auto 0;align-items:center;justify-items:center}
+.seg-a{grid-column:1/4;grid-row:1}.seg-f{grid-column:1;grid-row:2}.seg-b{grid-column:3;grid-row:2}
+.seg-g{grid-column:1/4;grid-row:3}.seg-e{grid-column:1;grid-row:4}.seg-c{grid-column:3;grid-row:4}
+.seg-d{grid-column:1/4;grid-row:5}
+.gate-chip{position:relative;padding:10px 28px;font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:700;color:var(--cyan);background:rgba(0,229,255,.06);border:2px solid rgba(0,229,255,.35);white-space:nowrap;clip-path:polygon(8% 0%,92% 0%,100% 50%,92% 100%,8% 100%,0% 50%);transition:all .4s;text-shadow:0 0 10px rgba(0,229,255,.4)}
+.gate-chip:hover{background:rgba(0,229,255,.18);border-color:var(--cyan);transform:scale(1.1)}
+.gate-chip::before,.gate-chip::after{content:'';position:absolute;width:5px;height:5px;border-radius:50%;background:var(--cyan);opacity:.5}
+.seg-h .gate-chip::before{left:-3px;top:50%;transform:translateY(-50%)}.seg-h .gate-chip::after{right:-3px;top:50%;transform:translateY(-50%)}
+.seg-v .gate-chip::before{top:-3px;left:50%;transform:translateX(-50%)}.seg-v .gate-chip::after{bottom:-3px;left:50%;transform:translateX(-50%)}
+.seg-h{justify-self:stretch;text-align:center}.seg-v{justify-self:center}
+@keyframes segGlow{0%,100%{border-color:rgba(0,229,255,.35);box-shadow:none}50%{border-color:rgba(0,229,255,.7);box-shadow:0 0 12px rgba(0,229,255,.2)}}
+.gate-chip{animation:segGlow 3s ease-in-out infinite}
+.seg-b .gate-chip{animation-delay:.4s}.seg-g .gate-chip{animation-delay:.8s}.seg-e .gate-chip{animation-delay:1.2s}
+.seg-c .gate-chip{animation-delay:1.6s}.seg-d .gate-chip{animation-delay:2s}.seg-f .gate-chip{animation-delay:2.4s}
+
+/* ── Bar fill overflow fix ── */
+.bar-fill{overflow:visible;white-space:nowrap;min-width:fit-content}
+
+/* ── Simulation enhancements ── */
+.grid-vis .cell{transition:all .25s ease}.grid-vis .cell.flash{animation:cellFlash .5s ease}
+@keyframes cellFlash{0%{transform:scale(1.3);box-shadow:0 0 16px rgba(0,229,255,.6)}100%{transform:scale(1);box-shadow:none}}
+.conn-line{position:absolute;background:var(--cyan);opacity:.3;pointer-events:none;z-index:1}
+
+@media(max-width:900px){.slide{padding:30px 20px}.two-col,.three-col{grid-template-columns:1fr}.bar-label{width:100px;font-size:11px}.pipe-block{min-width:60px;padding:8px}.seven-seg-layout{max-width:340px;gap:4px}.gate-chip{font-size:8px;padding:4px 10px}}
